@@ -1,0 +1,31 @@
+name: Register Tesla Partner
+
+on:
+  workflow_dispatch:
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Register partner account in NA/APAC region
+        env:
+          CLIENT_ID: ${{ secrets.TESLA_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -sS -X POST https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token \
+            -d grant_type=client_credentials \
+            -d client_id="$CLIENT_ID" \
+            -d client_secret="$CLIENT_SECRET" \
+            -d scope="openid vehicle_device_data" \
+            -d audience="https://fleet-api.prd.na.vn.cloud.tesla.com" | jq -r .access_token)
+          if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then
+            echo "Failed to get partner token"
+            exit 1
+          fi
+          curl -sS -X POST https://fleet-api.prd.na.vn.cloud.tesla.com/api/1/partner_accounts \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"domain": "donghoi-kim-kr.github.io"}'
+          echo
+          echo "Partner registration request finished."
